@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Jira + GitHub workflow MCP server
 
 A local .NET 10 MCP server for using Jira Cloud and GitHub from VS Code Copilot.
@@ -74,3 +75,7 @@ After connecting, try a read-only call first, for example:
 
 The server does not automatically trust or apply review comments, edit files,
 run builds, create commits, push changes, or merge without both merge gates.
+=======
+# my-mcp-server
+My first MCP server which can connect to Jira, Confluence, Github and do operations 
+>>>>>>> f28407f5fcf04ef2211a0664ff233e117a1cc057
