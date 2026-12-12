@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Jira + GitHub workflow MCP server
 
 A local .NET 10 MCP server for using Jira Cloud and GitHub from VS Code Copilot.
