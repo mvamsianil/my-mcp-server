@@ -1,0 +1,196 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ModelContextProtocol;
+
+namespace JiraGitHubMcp;
+
+public sealed class GitHubApiClient
+{
+    private const string ApiVersion = "2026-03-10";
+    private readonly HttpClient _httpClient;
+
+    public GitHubApiClient(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+        _httpClient.BaseAddress = new Uri("https://api.github.com/");
+    }
+
+    public async Task<JsonDocument> GetAsync(string path, CancellationToken cancellationToken) =>
+        await SendAsync(HttpMethod.Get, path, null, cancellationToken);
+
+    public async Task<JsonDocument> PostAsync(string path, object body, CancellationToken cancellationToken) =>
+        await SendAsync(HttpMethod.Post, path, body, cancellationToken);
+
+    public async Task<JsonDocument> PutAsync(string path, object body, CancellationToken cancellationToken) =>
+        await SendAsync(HttpMethod.Put, path, body, cancellationToken);
+
+    public static string RepositoryPath(string owner, string repository)
+    {
+        ValidatePathSegment(owner, nameof(owner));
+        ValidatePathSegment(repository, nameof(repository));
+        return $"repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}";
+    }
+
+    private async Task<JsonDocument> SendAsync(
+        HttpMethod method,
+        string path,
+        object? body,
+        CancellationToken cancellationToken)
+    {
+        var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new McpException("Set the GITHUB_TOKEN environment variable to use GitHub tools.");
+        }
+
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        request.Headers.Add("X-GitHub-Api-Version", ApiVersion);
+        request.Headers.UserAgent.ParseAdd("JiraGitHubWorkflowMcp/1.0");
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        using var response = await _httpClient.SendAsync(request, cancellationToken);
+        var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new McpException(
+                $"GitHub API returned HTTP {(int)response.StatusCode} ({response.StatusCode}): {Limit(responseBody)}");
+        }
+
+        return JsonDocument.Parse(responseBody);
+    }
+
+    private static void ValidatePathSegment(string value, string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(value) ||
+            value is "." or ".." ||
+            !Regex.IsMatch(value, @"^[A-Za-z0-9_.-]+$"))
+        {
+            throw new McpException($"{parameterName} must contain only letters, numbers, '.', '_' or '-'.");
+        }
+    }
+
+    internal static string Limit(string value) => value.Length <= 2000 ? value : value[..2000] + "...";
+}
+
+public sealed class JiraApiClient(HttpClient httpClient)
+{
+    public async Task<JsonDocument> GetIssueAsync(string issueKey, CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        return await SendAsync(
+            HttpMethod.Get,
+            $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}?fields=summary,status,description,assignee,reporter",
+            null,
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> AddCommentAsync(
+        string issueKey,
+        string comment,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        if (string.IsNullOrWhiteSpace(comment) || comment.Length > 10_000)
+        {
+            throw new McpException("The comment must contain 1 to 10,000 characters.");
+        }
+
+        var body = new
+        {
+            body = new
+            {
+                type = "doc",
+                version = 1,
+                content = new[]
+                {
+                    new
+                    {
+                        type = "paragraph",
+                        content = new[] { new { type = "text", text = comment } }
+                    }
+                }
+            }
+        };
+
+        return await SendAsync(
+            HttpMethod.Post,
+            $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}/comment",
+            body,
+            cancellationToken);
+    }
+
+    private async Task<JsonDocument> SendAsync(
+        HttpMethod method,
+        string path,
+        object? body,
+        CancellationToken cancellationToken)
+    {
+        var baseUrl = "https://mvamsianil.atlassian.net/";
+        var email = "mvamsianil@gmail.com";        
+        var token = Environment.GetEnvironmentVariable("JIRA_API_TOKEN");
+        
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new McpException(
+                "Set the JIRA_API_TOKEN environment variable to use Jira tools.");
+        }
+
+        /*
+        if (string.IsNullOrWhiteSpace(baseUrl) ||
+            string.IsNullOrWhiteSpace(email) ||
+            string.IsNullOrWhiteSpace(token))
+        {
+            throw new McpException(
+                "Set JIRA_BASE_URL, JIRA_EMAIL, and JIRA_API_TOKEN environment variables to use Jira tools.");
+        }
+        */
+
+
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) ||
+            baseUri.Scheme != Uri.UriSchemeHttps ||
+            !string.IsNullOrEmpty(baseUri.UserInfo) ||
+            !string.IsNullOrEmpty(baseUri.Query) ||
+            !string.IsNullOrEmpty(baseUri.Fragment))
+        {
+            throw new McpException("JIRA_BASE_URL must be an HTTPS site URL without credentials, query, or fragment.");
+        }
+
+        var requestUri = new Uri(baseUri.ToString().TrimEnd('/') + "/" + path, UriKind.Absolute);
+        var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{email}:{token}"));
+        using var request = new HttpRequestMessage(method, requestUri);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new McpException(
+                $"Jira API returned HTTP {(int)response.StatusCode} ({response.StatusCode}): {GitHubApiClient.Limit(responseBody)}");
+        }
+
+        return JsonDocument.Parse(responseBody);
+    }
+
+    private static void ValidateIssueKey(string issueKey)
+    {
+        if (string.IsNullOrWhiteSpace(issueKey) ||
+            !Regex.IsMatch(issueKey, @"^[A-Za-z][A-Za-z0-9_]*-\d+$"))
+        {
+            throw new McpException("Provide a Jira issue key such as PROJ-123.");
+        }
+    }
+}

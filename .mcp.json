@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "jira-github-workflow": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--no-build",
+        "--project",
+        "src/JiraGitHubMcp/JiraGitHubMcp.csproj"
+      ],
+      "tools": [
+        "jira_get_issue",
+        "jira_add_comment",
+        "github_create_pull_request",
+        "github_get_pull_request_review_comments",
+        "github_request_copilot_review",
+        "github_merge_pull_request"
+      ]
+    }
+  }
+}
