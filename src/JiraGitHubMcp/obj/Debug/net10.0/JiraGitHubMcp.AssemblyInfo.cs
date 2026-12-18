@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("JiraGitHubMcp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+caff6423b7bfd0467f222fa4509788b4562408dc")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+cc9a3ed72ba0da57308c0deedf9d51989eb0f4a2")]
 [assembly: System.Reflection.AssemblyProductAttribute("JiraGitHubMcp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("JiraGitHubMcp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

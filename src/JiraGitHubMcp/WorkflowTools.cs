@@ -18,6 +18,118 @@ public static class WorkflowTools
         return issue.RootElement.GetRawText();
     }
 
+    [McpServerTool(Name = "jira_update_summary", Destructive = true), Description("Updates the Jira issue summary/header. Use only when the user requests the update.")]
+    public static async Task<string> JiraUpdateSummary(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("New Jira issue summary/header.")] string summary,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(summary) || summary.Length > 255)
+        {
+            throw new McpException("The summary must contain 1 to 255 characters.");
+        }
+
+        using var result = await jira.UpdateIssueAsync(issueKey, new { summary }, cancellationToken);
+        return result.RootElement.ValueKind == JsonValueKind.Undefined
+            ? "{}"
+            : result.RootElement.GetRawText();
+    }
+
+    [McpServerTool(Name = "jira_update_header", Destructive = true), Description("Alias for jira_update_summary that updates the Jira issue header.")]
+    public static Task<string> JiraUpdateHeader(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("New Jira issue header.")] string header,
+        CancellationToken cancellationToken)
+    {
+        return JiraUpdateSummary(jira, issueKey, header, cancellationToken);
+    }
+
+    [McpServerTool(Name = "jira_update_description", Destructive = true), Description("Updates the Jira issue description. Use only when the user requests the update.")]
+    public static async Task<string> JiraUpdateDescription(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("New Jira issue description in plain text.")] string description,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(description) || description.Length > 32767)
+        {
+            throw new McpException("The description must contain 1 to 32,767 characters.");
+        }
+
+        var fields = new { description = JiraApiClient.CreateAdfDocument(description) };
+        using var result = await jira.UpdateIssueAsync(issueKey, fields, cancellationToken);
+        return "{}";
+    }
+
+    [McpServerTool(Name = "jira_update_assignee", Destructive = true), Description("Updates or unassigns a Jira issue assignee. Use only when the user requests the update.")]
+    public static async Task<string> JiraUpdateAssignee(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("Jira account ID for the assignee, or an empty string to unassign.")] string? accountId,
+        CancellationToken cancellationToken)
+    {
+        object assignee = string.IsNullOrWhiteSpace(accountId)
+            ? null!
+            : new { accountId };
+        using var result = await jira.UpdateIssueAsync(issueKey, new { assignee }, cancellationToken);
+        return "{}";
+    }
+
+    [McpServerTool(Name = "jira_get_transitions", ReadOnly = true), Description("Lists the status transitions available for a Jira issue.")]
+    public static async Task<string> JiraGetTransitions(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.GetTransitionsAsync(issueKey, cancellationToken);
+        return result.RootElement.GetRawText();
+    }
+
+    [McpServerTool(Name = "jira_update_status", Destructive = true), Description("Changes a Jira issue status through an available workflow transition. Use only when the user requests the update.")]
+    public static async Task<string> JiraUpdateStatus(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("Available Jira transition id or exact transition name, for example Done or In Progress.")] string transition,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.TransitionIssueAsync(issueKey, transition, cancellationToken);
+        return result.RootElement.ValueKind == JsonValueKind.Undefined
+            ? "{}"
+            : result.RootElement.GetRawText();
+    }
+
+    [McpServerTool(Name = "jira_transition_issue", Destructive = true), Description("Alias for jira_update_status that applies a Jira workflow transition.")]
+    public static Task<string> JiraTransitionIssue(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("Available Jira transition id or exact transition name.")] string transition,
+        CancellationToken cancellationToken)
+    {
+        return JiraUpdateStatus(jira, issueKey, transition, cancellationToken);
+    }
+
+    [McpServerTool(Name = "jira_create_issue", Destructive = true), Description("Creates a Jira Cloud issue. Use only when the user requests creation.")]
+    public static async Task<string> JiraCreateIssue(
+        JiraApiClient jira,
+        [Description("Jira project key, for example ENG.")] string projectKey,
+        [Description("Issue summary/header.")] string summary,
+        [Description("Jira issue type, for example Story or Task.")] string issueType,
+        [Description("Optional plain-text description.")] string? description,
+        [Description("Optional Jira account ID for the assignee.")] string? assigneeAccountId,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.CreateIssueAsync(
+            projectKey,
+            summary,
+            issueType,
+            description,
+            assigneeAccountId,
+            cancellationToken);
+        return result.RootElement.GetRawText();
+    }
+
     [McpServerTool(Name = "jira_add_comment", Destructive = true), Description("Adds a comment to a Jira Cloud issue. Use only when the user requests posting the update.")]
     public static async Task<string> JiraAddComment(
         JiraApiClient jira,

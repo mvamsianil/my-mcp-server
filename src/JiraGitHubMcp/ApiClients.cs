@@ -65,7 +65,9 @@ public sealed class GitHubApiClient
                 $"GitHub API returned HTTP {(int)response.StatusCode} ({response.StatusCode}): {Limit(responseBody)}");
         }
 
-        return JsonDocument.Parse(responseBody);
+        return string.IsNullOrWhiteSpace(responseBody)
+            ? JsonDocument.Parse("{}")
+            : JsonDocument.Parse(responseBody);
     }
 
     private static void ValidatePathSegment(string value, string parameterName)
@@ -90,6 +92,115 @@ public sealed class JiraApiClient(HttpClient httpClient)
             HttpMethod.Get,
             $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}?fields=summary,status,description,assignee,reporter",
             null,
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> UpdateIssueAsync(
+        string issueKey,
+        object fields,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        return await SendAsync(
+            HttpMethod.Put,
+            $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}",
+            new { fields },
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> GetTransitionsAsync(
+        string issueKey,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        return await SendAsync(
+            HttpMethod.Get,
+            $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}/transitions",
+            null,
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> TransitionIssueAsync(
+        string issueKey,
+        string transition,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        if (string.IsNullOrWhiteSpace(transition))
+        {
+            throw new McpException("Provide a transition id or name.");
+        }
+
+        using var transitions = await GetTransitionsAsync(issueKey, cancellationToken);
+        var matches = transitions.RootElement
+            .GetProperty("transitions")
+            .EnumerateArray()
+            .Where(item =>
+                item.GetProperty("id").GetString() == transition ||
+                string.Equals(item.GetProperty("name").GetString(), transition, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        if (matches.Length == 0)
+        {
+            var available = string.Join(", ",
+                transitions.RootElement.GetProperty("transitions").EnumerateArray()
+                    .Select(item =>
+                        item.GetProperty("name").GetString() + " (" +
+                        item.GetProperty("id").GetString() + ")"));
+            throw new McpException(
+                $"Transition '{transition}' is not available for {issueKey}. Available transitions: {available}");
+        }
+
+        var transitionId = matches[0].GetProperty("id").GetString();
+        return await SendAsync(
+            HttpMethod.Post,
+            $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}/transitions",
+            new { transition = new { id = transitionId } },
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> CreateIssueAsync(
+        string projectKey,
+        string summary,
+        string issueType,
+        string? description,
+        string? assigneeAccountId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(projectKey) ||
+            !Regex.IsMatch(projectKey, @"^[A-Za-z][A-Za-z0-9_]*$"))
+        {
+            throw new McpException("Provide a valid Jira project key.");
+        }
+        if (string.IsNullOrWhiteSpace(summary) || summary.Length > 255)
+        {
+            throw new McpException("The summary must contain 1 to 255 characters.");
+        }
+        if (string.IsNullOrWhiteSpace(issueType))
+        {
+            throw new McpException("Provide a Jira issue type, such as Story or Task.");
+        }
+
+        var fields = new Dictionary<string, object>
+        {
+            ["project"] = new { key = projectKey },
+            ["summary"] = summary,
+            ["issuetype"] = new { name = issueType }
+        };
+
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            fields["description"] = CreateAdfDocument(description);
+        }
+        if (!string.IsNullOrWhiteSpace(assigneeAccountId))
+        {
+            fields["assignee"] = new { accountId = assigneeAccountId };
+        }
+
+        return await SendAsync(
+            HttpMethod.Post,
+            "rest/api/3/issue",
+            new { fields },
             cancellationToken);
     }
 
@@ -128,33 +239,44 @@ public sealed class JiraApiClient(HttpClient httpClient)
             cancellationToken);
     }
 
+    public static object CreateAdfDocument(string text)
+    {
+        var paragraphs = text.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n')
+            .Select(line => new
+            {
+                type = "paragraph",
+                content = string.IsNullOrEmpty(line)
+                    ? Array.Empty<object>()
+                    : new object[] { new { type = "text", text = line } }
+            })
+            .ToArray();
+
+        return new
+        {
+            type = "doc",
+            version = 1,
+            content = paragraphs
+        };
+    }
+
     private async Task<JsonDocument> SendAsync(
         HttpMethod method,
         string path,
         object? body,
         CancellationToken cancellationToken)
     {
-        var baseUrl = "https://mvamsianil.atlassian.net/";
-        var email = "mvamsianil@gmail.com";        
+        var baseUrl = Environment.GetEnvironmentVariable("JIRA_BASE_URL");
+        var email = Environment.GetEnvironmentVariable("JIRA_EMAIL");
         var token = Environment.GetEnvironmentVariable("JIRA_API_TOKEN");
-        
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            throw new McpException(
-                "Set the JIRA_API_TOKEN environment variable to use Jira tools.");
-        }
 
-        /*
         if (string.IsNullOrWhiteSpace(baseUrl) ||
             string.IsNullOrWhiteSpace(email) ||
             string.IsNullOrWhiteSpace(token))
         {
             throw new McpException(
-                "Set JIRA_BASE_URL, JIRA_EMAIL, and JIRA_API_TOKEN environment variables to use Jira tools.");
+                "Set JIRA_BASE_URL, JIRA_EMAIL, and JIRA_API_TOKEN to use Jira tools.");
         }
-        */
-
-
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) ||
             baseUri.Scheme != Uri.UriSchemeHttps ||
             !string.IsNullOrEmpty(baseUri.UserInfo) ||

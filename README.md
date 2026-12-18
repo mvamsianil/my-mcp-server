@@ -8,6 +8,14 @@ push branches.
 ## Tools
 
 - `jira_get_issue`: read issue details from Jira Cloud.
+- `jira_update_summary`: update the issue summary/header.
+- `jira_update_header`: alias for updating the issue summary/header.
+- `jira_update_description`: update the issue description.
+- `jira_update_assignee`: update or unassign the issue assignee.
+- `jira_get_transitions`: list available workflow transitions.
+- `jira_update_status`: change status through an available transition.
+- `jira_transition_issue`: alias for changing status.
+- `jira_create_issue`: create a Jira Cloud issue.
 - `jira_add_comment`: post a user-requested comment to a Jira issue.
 - `github_create_pull_request`: create a PR from a branch that has already been
   pushed.
