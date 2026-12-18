@@ -1,4 +1,5 @@
-namespace JiraGitHubMcp.Services;
+
+namespace JiraGitHubMcp.Prompts;
 
 public static class PromptTemplateLoader
 {

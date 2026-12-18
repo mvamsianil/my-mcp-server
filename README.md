@@ -24,6 +24,17 @@ push branches.
 - `jira_transition_issue`: alias for changing status.
 - `jira_create_issue`: create a Jira Cloud issue.
 - `jira_add_comment`: post a user-requested comment to a Jira issue.
+- `github_search_issues`: search GitHub issues and pull requests.
+- `github_get_issue`: read a GitHub issue.
+- `github_create_issue`: create a GitHub issue.
+- `github_update_issue`: update issue fields, state, labels, or assignees.
+- `github_add_issue_comment`: add a comment to an issue or pull request.
+- `github_list_pull_requests`: list pull requests.
+- `github_get_pull_request`: read pull request details.
+- `github_get_pull_request_status`: read the combined commit status.
+- `github_list_pull_request_files`: list changed pull request files.
+- `github_update_pull_request`: update pull request fields or close/reopen it.
+- `github_request_reviewers`: request user or team reviewers.
 - `github_create_pull_request`: create a PR from a branch that has already been
   pushed.
 - `github_get_pull_request_review_comments`: retrieve review feedback, including
@@ -31,6 +42,12 @@ push branches.
 - `github_request_copilot_review`: request a Copilot code review.
 - `github_merge_pull_request`: merge a PR only when both the opt-in environment
   variable and a user-confirmation phrase are provided.
+- `confluence_search`: search Confluence pages using CQL.
+- `confluence_list_spaces`: list visible Confluence spaces.
+- `confluence_get_page`: read a Confluence page and its storage-format content.
+- `confluence_create_page`: create a Confluence page.
+- `confluence_update_page`: update a Confluence page.
+- `confluence_add_comment`: add a comment to a Confluence page.
 
 ## Requirements and credentials
 
@@ -44,6 +61,9 @@ that launches VS Code (restart VS Code after changing user-level variables):
 | `JIRA_EMAIL` | Email address for the Jira account used by the API token. |
 | `JIRA_API_TOKEN` | Atlassian API token for that account. |
 | `GITHUB_ALLOW_MERGE` | Optional. Set to `true` to enable the merge tool; unset/false disables it. |
+| `CONFLUENCE_BASE_URL` | Confluence Cloud site URL, for example `https://example.atlassian.net`. |
+| `CONFLUENCE_EMAIL` | Email address for the Atlassian account used by the API token. |
+| `CONFLUENCE_API_TOKEN` | Atlassian API token for the Confluence account. |
 
 Never put tokens in `.mcp.json`, source code, or a checked-in `.env` file. Jira
 uses HTTPS and Jira Cloud REST API v3. GitHub calls use `api.github.com`.
@@ -89,7 +109,40 @@ After connecting, try a read-only call first, for example:
 
 The server does not automatically trust or apply review comments, edit files,
 run builds, create commits, push changes, or merge without both merge gates.
-=======
-# my-mcp-server
-My first MCP server which can connect to Jira, Confluence, Github and do operations 
->>>>>>> f28407f5fcf04ef2211a0664ff233e117a1cc057
+
+## Tests and validation
+
+There is currently no dedicated test project. Build the server to validate
+compilation:
+
+```powershell
+dotnet build src/JiraGitHubMcp/JiraGitHubMcp.csproj
+```
+
+After connecting the MCP server, start with read-only checks: search Jira,
+read a GitHub issue or pull request, and search or read a Confluence page.
+Verify that returned identifiers and content match the requested records.
+
+Validate write tools only against records where changes are intended. Check the
+result in Jira, GitHub, or Confluence after each operation. For pull requests,
+review the final diff, checks, and review comments before merging; merging
+requires both `GITHUB_ALLOW_MERGE=true` and the exact user-confirmed phrase.
+
+## Workflow automation
+
+The server exposes tools that Copilot can coordinate, but it does not run
+background jobs or automatically sync Jira, GitHub, and Confluence. A user can
+ask Copilot to:
+
+1. Read a Jira issue and related Confluence documentation.
+2. Implement and test the change in the currently open application repository.
+3. Create a pull request from a branch that has already been pushed, including
+   the Jira issue key in the title or description.
+4. Request a Copilot review, inspect the comments and checks, and make any
+   accepted changes in the application repository.
+5. Post the resulting PR link or status to Jira when requested.
+6. Merge only after reviewing the final PR and obtaining explicit confirmation.
+
+All changes are initiated by tool calls; review comments are not applied
+automatically, and the server does not edit repositories, run application
+tests, commit, push, or merge on its own.

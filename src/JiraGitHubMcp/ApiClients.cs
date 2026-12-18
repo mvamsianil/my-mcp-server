@@ -28,6 +28,12 @@ public sealed class GitHubApiClient
     public async Task<JsonDocument> PutAsync(string path, object body, CancellationToken cancellationToken) =>
         await SendAsync(HttpMethod.Put, path, body, cancellationToken);
 
+    public async Task<JsonDocument> PatchAsync(string path, object body, CancellationToken cancellationToken) =>
+        await SendAsync(HttpMethod.Patch, path, body, cancellationToken);
+
+    public async Task<JsonDocument> DeleteAsync(string path, CancellationToken cancellationToken) =>
+        await SendAsync(HttpMethod.Delete, path, null, cancellationToken);
+
     public static string RepositoryPath(string owner, string repository)
     {
         ValidatePathSegment(owner, nameof(owner));

@@ -3,7 +3,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.AI;
 using ModelContextProtocol.Server;
 
-namespace JiraGitHubMcp.Services;
+namespace JiraGitHubMcp.Prompts;
 
 [McpServerPromptType]
 public class JiraAnalysisPrompts
