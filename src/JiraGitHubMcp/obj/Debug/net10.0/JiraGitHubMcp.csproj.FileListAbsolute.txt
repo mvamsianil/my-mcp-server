@@ -6,7 +6,6 @@ C:\Dev\my-mcp-server\src\JiraGitHubMcp\obj\Debug\net10.0\JiraGitHubMcp.csproj.Co
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\Prompts\CodeReview.md
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\Prompts\JiraAnalysis.md
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\Resources\EngineeringStandards.md
-C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\JiraGitHubMcp.exe
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\JiraGitHubMcp.deps.json
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\JiraGitHubMcp.runtimeconfig.json
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\JiraGitHubMcp.dll
@@ -53,3 +52,4 @@ C:\Dev\my-mcp-server\src\JiraGitHubMcp\obj\Debug\net10.0\JiraGitHubMcp.pdb
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\obj\Debug\net10.0\JiraGitHubMcp.genruntimeconfig.cache
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\obj\Debug\net10.0\ref\JiraGitHubMcp.dll
 C:\Dev\my-mcp-server\src\JiraGitHubMcp\obj\Debug\net10.0\JiraGitHubMcp.sourcelink.json
+C:\Dev\my-mcp-server\src\JiraGitHubMcp\bin\Debug\net10.0\JiraGitHubMcp.exe

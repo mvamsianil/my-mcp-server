@@ -7,10 +7,17 @@ push branches.
 
 ## Tools
 
+- `jira_search_issues`: search issues with JQL (up to 100 results per call).
+- `jira_list_projects`: list Jira projects visible to the account.
+- `jira_get_project_issue_types`: list issue types available in a project.
+- `jira_list_priorities`: list Jira priorities.
 - `jira_get_issue`: read issue details from Jira Cloud.
 - `jira_update_summary`: update the issue summary/header.
 - `jira_update_header`: alias for updating the issue summary/header.
 - `jira_update_description`: update the issue description.
+- `jira_update_labels`: replace the issue's labels.
+- `jira_update_priority`: update priority by name or id.
+- `jira_update_due_date`: set or clear the due date.
 - `jira_update_assignee`: update or unassign the issue assignee.
 - `jira_get_transitions`: list available workflow transitions.
 - `jira_update_status`: change status through an available transition.
