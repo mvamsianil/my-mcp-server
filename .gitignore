@@ -13,6 +13,7 @@ build/
 
 **/bin/
 **/obj/
+/src/Logs/
 
 .vscode/
 .idea/

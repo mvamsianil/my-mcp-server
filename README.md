@@ -146,3 +146,18 @@ ask Copilot to:
 All changes are initiated by tool calls; review comments are not applied
 automatically, and the server does not edit repositories, run application
 tests, commit, push, or merge on its own.
+
+## Audit and observability
+
+The server writes a text log file for each MCP tool, prompt, resource, and
+outgoing Jira, GitHub, or Confluence API activity under `src/Logs/`. Successful
+activities use `Log_YYYYMMDDHHMMSSffff.txt`; failed activities use
+`ErrorLog_YYYYMMDDHHMMSSffff.txt`. Timestamps in file contents are UTC.
+
+Logs include full activity content, including prompt arguments, API URLs,
+request bodies, response bodies, and sanitized error details. Credential
+headers are never logged; credential-like JSON fields and configured API-token
+values are redacted.
+Because logs may contain private issue, page, or code content, keep the folder
+access-controlled and follow your organization's retention policy. The folder
+is ignored by Git.
