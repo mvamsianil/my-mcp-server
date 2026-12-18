@@ -8,6 +8,45 @@ namespace JiraGitHubMcp;
 [McpServerToolType]
 public static class WorkflowTools
 {
+    [McpServerTool(Name = "jira_search_issues", ReadOnly = true), Description("Searches Jira issues using JQL and returns a bounded set of common issue fields.")]
+    public static async Task<string> JiraSearchIssues(
+        JiraApiClient jira,
+        [Description("Jira Query Language expression, for example project = ENG AND status = \"In Progress\" ORDER BY updated DESC.")] string jql,
+        CancellationToken cancellationToken,
+        [Description("Maximum number of issues to return, from 1 to 100.")] int maxResults = 25)
+    {
+        using var result = await jira.SearchIssuesAsync(jql, maxResults, cancellationToken);
+        return result.RootElement.GetRawText();
+    }
+
+    [McpServerTool(Name = "jira_list_projects", ReadOnly = true), Description("Lists Jira projects visible to the authenticated user.")]
+    public static async Task<string> JiraListProjects(
+        JiraApiClient jira,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.GetProjectsAsync(cancellationToken);
+        return result.RootElement.GetRawText();
+    }
+
+    [McpServerTool(Name = "jira_get_project_issue_types", ReadOnly = true), Description("Lists issue types available for creating issues in a Jira project.")]
+    public static async Task<string> JiraGetProjectIssueTypes(
+        JiraApiClient jira,
+        [Description("Jira project key, for example ENG.")] string projectKey,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.GetProjectIssueTypesAsync(projectKey, cancellationToken);
+        return result.RootElement.GetRawText();
+    }
+
+    [McpServerTool(Name = "jira_list_priorities", ReadOnly = true), Description("Lists Jira priorities available to the authenticated user.")]
+    public static async Task<string> JiraListPriorities(
+        JiraApiClient jira,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.GetPrioritiesAsync(cancellationToken);
+        return result.RootElement.GetRawText();
+    }
+
     [McpServerTool(Name = "jira_get_issue", ReadOnly = true), Description("Reads a Jira Cloud issue's summary, status, description, assignee, and reporter.")]
     public static async Task<string> JiraGetIssue(
         JiraApiClient jira,
@@ -60,6 +99,39 @@ public static class WorkflowTools
 
         var fields = new { description = JiraApiClient.CreateAdfDocument(description) };
         using var result = await jira.UpdateIssueAsync(issueKey, fields, cancellationToken);
+        return "{}";
+    }
+
+    [McpServerTool(Name = "jira_update_labels", Destructive = true), Description("Replaces the labels on a Jira issue. Pass an empty array to remove all labels.")]
+    public static async Task<string> JiraUpdateLabels(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("The complete replacement list of labels, or an empty list to clear labels.")] string[] labels,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.UpdateLabelsAsync(issueKey, labels, cancellationToken);
+        return "{}";
+    }
+
+    [McpServerTool(Name = "jira_update_priority", Destructive = true), Description("Updates a Jira issue priority using its name or id.")]
+    public static async Task<string> JiraUpdatePriority(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("Priority name or id, such as High or 2.")] string priority,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.UpdatePriorityAsync(issueKey, priority, cancellationToken);
+        return "{}";
+    }
+
+    [McpServerTool(Name = "jira_update_due_date", Destructive = true), Description("Sets or clears a Jira issue due date. Use YYYY-MM-DD or an empty string to clear.")]
+    public static async Task<string> JiraUpdateDueDate(
+        JiraApiClient jira,
+        [Description("Jira issue key, for example PROJ-123.")] string issueKey,
+        [Description("Due date in YYYY-MM-DD format, or an empty string to clear it.")] string? dueDate,
+        CancellationToken cancellationToken)
+    {
+        using var result = await jira.UpdateDueDateAsync(issueKey, dueDate, cancellationToken);
         return "{}";
     }
 

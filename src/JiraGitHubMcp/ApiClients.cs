@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
@@ -85,12 +86,60 @@ public sealed class GitHubApiClient
 
 public sealed class JiraApiClient(HttpClient httpClient)
 {
+    public async Task<JsonDocument> SearchIssuesAsync(
+        string jql,
+        int maxResults,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(jql) || jql.Length > 2000)
+        {
+            throw new McpException("JQL must contain 1 to 2,000 characters.");
+        }
+        if (maxResults < 1 || maxResults > 100)
+        {
+            throw new McpException("maxResults must be between 1 and 100.");
+        }
+
+        return await SendAsync(
+            HttpMethod.Post,
+            "rest/api/3/search/jql",
+            new
+            {
+                jql,
+                maxResults,
+                fields = new[] { "summary", "status", "assignee", "issuetype", "priority", "updated" }
+            },
+            cancellationToken);
+    }
+
+    public Task<JsonDocument> GetProjectsAsync(CancellationToken cancellationToken) =>
+        SendAsync(
+            HttpMethod.Get,
+            "rest/api/3/project/search?startAt=0&maxResults=50",
+            null,
+            cancellationToken);
+
+    public async Task<JsonDocument> GetProjectIssueTypesAsync(
+        string projectKey,
+        CancellationToken cancellationToken)
+    {
+        ValidateProjectKey(projectKey);
+        return await SendAsync(
+            HttpMethod.Get,
+            $"rest/api/3/issue/createmeta/{Uri.EscapeDataString(projectKey)}/issuetypes",
+            null,
+            cancellationToken);
+    }
+
+    public Task<JsonDocument> GetPrioritiesAsync(CancellationToken cancellationToken) =>
+        SendAsync(HttpMethod.Get, "rest/api/3/priority", null, cancellationToken);
+
     public async Task<JsonDocument> GetIssueAsync(string issueKey, CancellationToken cancellationToken)
     {
         ValidateIssueKey(issueKey);
         return await SendAsync(
             HttpMethod.Get,
-            $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}?fields=summary,status,description,assignee,reporter",
+            $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}?fields=summary,status,description,assignee,reporter,issuetype,priority,labels,duedate,project",
             null,
             cancellationToken);
     }
@@ -106,6 +155,54 @@ public sealed class JiraApiClient(HttpClient httpClient)
             $"rest/api/3/issue/{Uri.EscapeDataString(issueKey)}",
             new { fields },
             cancellationToken);
+    }
+
+    public async Task<JsonDocument> UpdateLabelsAsync(
+        string issueKey,
+        string[] labels,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        if (labels is null ||
+            labels.Length > 50 ||
+            labels.Any(label => string.IsNullOrWhiteSpace(label) || label.Length > 255))
+        {
+            throw new McpException("Provide at most 50 non-empty labels, each no longer than 255 characters.");
+        }
+
+        return await UpdateIssueAsync(issueKey, new { labels }, cancellationToken);
+    }
+
+    public async Task<JsonDocument> UpdatePriorityAsync(
+        string issueKey,
+        string priority,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        if (string.IsNullOrWhiteSpace(priority))
+        {
+            throw new McpException("Provide a priority name or id.");
+        }
+
+        object priorityValue = long.TryParse(priority, NumberStyles.None, CultureInfo.InvariantCulture, out _)
+            ? new { id = priority }
+            : new { name = priority };
+        return await UpdateIssueAsync(issueKey, new { priority = priorityValue }, cancellationToken);
+    }
+
+    public async Task<JsonDocument> UpdateDueDateAsync(
+        string issueKey,
+        string? dueDate,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueKey(issueKey);
+        if (!string.IsNullOrWhiteSpace(dueDate) &&
+            !DateOnly.TryParseExact(dueDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            throw new McpException("Due date must use YYYY-MM-DD, or be empty to clear it.");
+        }
+
+        return await UpdateIssueAsync(issueKey, new { duedate = string.IsNullOrWhiteSpace(dueDate) ? null : dueDate }, cancellationToken);
     }
 
     public async Task<JsonDocument> GetTransitionsAsync(
@@ -313,6 +410,15 @@ public sealed class JiraApiClient(HttpClient httpClient)
             !Regex.IsMatch(issueKey, @"^[A-Za-z][A-Za-z0-9_]*-\d+$"))
         {
             throw new McpException("Provide a Jira issue key such as PROJ-123.");
+        }
+    }
+
+    private static void ValidateProjectKey(string projectKey)
+    {
+        if (string.IsNullOrWhiteSpace(projectKey) ||
+            !Regex.IsMatch(projectKey, @"^[A-Za-z][A-Za-z0-9_]*$"))
+        {
+            throw new McpException("Provide a valid Jira project key.");
         }
     }
 }
