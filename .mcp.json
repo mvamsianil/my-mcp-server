@@ -2,12 +2,14 @@
   "mcpServers": {
     "jira-github-workflow": {
       "type": "stdio",
-      "command": "dotnet",
+      "command": "powershell.exe",
       "args": [
-        "run",
-        "--no-build",
-        "--project",
-        "src/JiraGitHubMcp/JiraGitHubMcp.csproj"
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "run-mcp.ps1"
       ],
       "tools": [
         "jira_search_issues",

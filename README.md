@@ -51,8 +51,9 @@ push branches.
 
 ## Requirements and credentials
 
-Install the .NET 10 SDK. Set these environment variables in the environment
-that launches VS Code (restart VS Code after changing user-level variables):
+Install the .NET 10 SDK or newer. `global.json` requires SDK 10.0.100 or newer.
+Set these environment variables in the environment that launches VS Code
+(restart VS Code after changing user-level variables):
 
 | Variable | Value |
 | --- | --- |
@@ -76,12 +77,15 @@ also requires permission to add comments.
 
 ## Run and connect in VS Code
 
-From this folder, run `dotnet restore` and `dotnet run --project
-src/JiraGitHubMcp/JiraGitHubMcp.csproj` to start the stdio server manually.
-VS Code Copilot can use the checked-in `.mcp.json` when this project is the
-workspace. To use the server while another repository is open, add it as a
+The checked-in `.mcp.json` starts the server through `run-mcp.ps1`. The script
+builds the root `JiraGitHubMcp.slnx` solution, runs its tests, and launches the
+stdio server only if both steps succeed. Build and test output is sent to
+stderr so it does not interfere with the MCP protocol on stdout. Run
+`.\run-mcp.ps1` to start the server manually. To use it while another
+repository is open, add it as a
 Copilot Global MCP server in **Chat: Open Customizations** → **MCP Servers**.
-Use command `dotnet`, arguments `run --project C:\Dev\my-mcp-server\src\JiraGitHubMcp\JiraGitHubMcp.csproj`,
+Use command `powershell.exe` and arguments
+`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\Dev\my-mcp-server\run-mcp.ps1`,
 and make the tool list above available. Configure credentials in the
 environment that starts the server; do not paste them into shared config.
 
@@ -112,12 +116,16 @@ run builds, create commits, push changes, or merge without both merge gates.
 
 ## Tests and validation
 
-There is currently no dedicated test project. Build the server to validate
-compilation:
+The app and test projects are included in `JiraGitHubMcp.slnx`. Build the
+solution and run all its tests with:
 
 ```powershell
-dotnet build src/JiraGitHubMcp/JiraGitHubMcp.csproj
+dotnet build JiraGitHubMcp.slnx
+dotnet test JiraGitHubMcp.slnx
 ```
+
+The VS Code MCP launch configuration runs the build and tests automatically
+before starting the server. If either fails, the server is not launched.
 
 After connecting the MCP server, start with read-only checks: search Jira,
 read a GitHub issue or pull request, and search or read a Confluence page.
