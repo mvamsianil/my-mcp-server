@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ModelContextProtocol;
+using JiraGitHubMcp.ApiClients;
 
 namespace JiraGitHubMcp.Services;
 

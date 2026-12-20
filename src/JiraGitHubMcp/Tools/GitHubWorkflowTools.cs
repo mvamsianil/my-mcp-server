@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
+using JiraGitHubMcp.ApiClients;
 using JiraGitHubMcp.Services;
 
 namespace JiraGitHubMcp.Tools;
