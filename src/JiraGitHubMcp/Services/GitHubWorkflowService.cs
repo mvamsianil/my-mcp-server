@@ -166,7 +166,23 @@ public sealed class GitHubWorkflowService(GitHubApiClient github)
         var repositoryPath = GitHubApiClient.RepositoryPath(owner, repository);
         using var pull = await github.GetAsync($"{repositoryPath}/pulls/{pullNumber}", cancellationToken);
         var sha = pull.RootElement.GetProperty("head").GetProperty("sha").GetString();
-        return await github.GetAsync($"{repositoryPath}/commits/{sha}/status", cancellationToken);
+        if (string.IsNullOrWhiteSpace(sha))
+        {
+            throw new McpException($"GitHub did not return a head commit SHA for pull request {pullNumber}.");
+        }
+
+        using var commitStatus = await github.GetAsync(
+            $"{repositoryPath}/commits/{Uri.EscapeDataString(sha)}/status",
+            cancellationToken);
+        using var checkRuns = await github.GetAsync(
+            $"{repositoryPath}/commits/{Uri.EscapeDataString(sha)}/check-runs?filter=latest",
+            cancellationToken);
+
+        return JsonDocument.Parse(JsonSerializer.Serialize(new
+        {
+            commitStatus = commitStatus.RootElement,
+            checkRuns = checkRuns.RootElement
+        }));
     }
 
     public async Task<JsonDocument> ListPullRequestFilesAsync(
@@ -242,6 +258,90 @@ public sealed class GitHubWorkflowService(GitHubApiClient github)
                 reviewers,
                 team_reviewers = teamReviewers ?? Array.Empty<string>()
             },
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> CreatePullRequestAsync(
+        string owner,
+        string repository,
+        string head,
+        string baseBranch,
+        string title,
+        string body,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(head) ||
+            string.IsNullOrWhiteSpace(baseBranch) ||
+            string.IsNullOrWhiteSpace(title) ||
+            title.Length > 256)
+        {
+            throw new McpException("Provide source and target branches and a non-empty title of at most 256 characters.");
+        }
+
+        return await github.PostAsync(
+            $"{GitHubApiClient.RepositoryPath(owner, repository)}/pulls",
+            new { title, head, @base = baseBranch, body },
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> GetPullRequestReviewCommentsAsync(
+        string owner,
+        string repository,
+        int pullNumber,
+        int page,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueNumber(pullNumber);
+        if (page is < 1 or > 100)
+        {
+            throw new McpException("Page must be between 1 and 100.");
+        }
+
+        return await github.GetAsync(
+            $"{GitHubApiClient.RepositoryPath(owner, repository)}/pulls/{pullNumber}/comments?per_page=100&page={page}",
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> RequestCopilotReviewAsync(
+        string owner,
+        string repository,
+        int pullNumber,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueNumber(pullNumber);
+        return await github.PostAsync(
+            $"{GitHubApiClient.RepositoryPath(owner, repository)}/pulls/{pullNumber}/copilot-code-review",
+            new { },
+            cancellationToken);
+    }
+
+    public async Task<JsonDocument> MergePullRequestAsync(
+        string owner,
+        string repository,
+        int pullNumber,
+        string mergeMethod,
+        string confirmationPhrase,
+        CancellationToken cancellationToken)
+    {
+        ValidateIssueNumber(pullNumber);
+        if (!string.Equals(Environment.GetEnvironmentVariable("GITHUB_ALLOW_MERGE"), "true", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new McpException("Merging is disabled. Set GITHUB_ALLOW_MERGE=true only if you intend to enable merging.");
+        }
+
+        var expected = $"MERGE {owner}/{repository}#{pullNumber}";
+        if (!string.Equals(confirmationPhrase, expected, StringComparison.Ordinal))
+        {
+            throw new McpException($"Merge not performed. After explicit approval, provide exactly: {expected}");
+        }
+        if (mergeMethod is not ("merge" or "squash" or "rebase"))
+        {
+            throw new McpException("Merge method must be merge, squash, or rebase.");
+        }
+
+        return await github.PutAsync(
+            $"{GitHubApiClient.RepositoryPath(owner, repository)}/pulls/{pullNumber}/merge",
+            new { merge_method = mergeMethod },
             cancellationToken);
     }
 

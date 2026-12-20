@@ -31,7 +31,7 @@ push branches.
 - `github_add_issue_comment`: add a comment to an issue or pull request.
 - `github_list_pull_requests`: list pull requests.
 - `github_get_pull_request`: read pull request details.
-- `github_get_pull_request_status`: read the combined commit status.
+- `github_get_pull_request_status`: read the combined commit status and check runs.
 - `github_list_pull_request_files`: list changed pull request files.
 - `github_update_pull_request`: update pull request fields or close/reopen it.
 - `github_request_reviewers`: request user or team reviewers.
@@ -71,9 +71,9 @@ uses HTTPS and Jira Cloud REST API v3. GitHub calls use `api.github.com`.
 
 The GitHub token should be scoped to only the repositories and operations you
 need. GitHub may require a `Pull requests: write` permission for PR creation
-and merging, plus permissions to read PR reviews/comments and request Copilot
-reviews. The Jira account needs permission to browse issues; comment posting
-also requires permission to add comments.
+and merging, `Checks: read` for check-run status, plus permissions to read PR
+reviews/comments and request Copilot reviews. The Jira account needs permission
+to browse issues; comment posting also requires permission to add comments.
 
 ## Run and connect in VS Code
 
@@ -165,7 +165,8 @@ activities use `Log_YYYYMMDDHHMMSSffff.txt`; failed activities use
 Logs include full activity content, including prompt arguments, API URLs,
 request bodies, response bodies, and sanitized error details. Credential
 headers are never logged; credential-like JSON fields and configured API-token
-values are redacted.
-Because logs may contain private issue, page, or code content, keep the folder
-access-controlled and follow your organization's retention policy. The folder
-is ignored by Git.
+values are redacted. To limit accumulation, the server checks log retention at
+most once every 24 hours, deletes files older than 30 days, and keeps no more
+than the newest 5,000 activity logs. Because logs may contain private issue,
+page, or code content, keep the folder access-controlled. The folder is ignored
+by Git.

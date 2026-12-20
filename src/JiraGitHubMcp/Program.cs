@@ -24,6 +24,9 @@ builder.Services.AddTransient<ActivityAuditHandler>();
 builder.Services.AddHttpClient<GitHubApiClient>().AddHttpMessageHandler<ActivityAuditHandler>();
 builder.Services.AddHttpClient<JiraApiClient>().AddHttpMessageHandler<ActivityAuditHandler>();
 builder.Services.AddHttpClient<ConfluenceApiClient>().AddHttpMessageHandler<ActivityAuditHandler>();
+builder.Services.AddTransient<GitHubWorkflowService>();
+builder.Services.AddTransient<JiraWorkflowService>();
+builder.Services.AddTransient<ConfluenceWorkflowService>();
 builder.Services
     .AddMcpServer()
     .WithStdioServerTransport()

@@ -325,7 +325,9 @@ public sealed class JiraApiClient(HttpClient httpClient)
                 $"Jira API returned HTTP {(int)response.StatusCode} ({response.StatusCode}): {GitHubApiClient.Limit(responseBody)}");
         }
 
-        return JsonDocument.Parse(responseBody);
+        return string.IsNullOrWhiteSpace(responseBody)
+            ? JsonDocument.Parse("{}")
+            : JsonDocument.Parse(responseBody);
     }
 
     private static void ValidateIssueKey(string issueKey)

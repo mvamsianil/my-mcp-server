@@ -10,6 +10,10 @@ public sealed class LocalActivityLog(ILogger<LocalActivityLog> logger)
 {
     private static readonly SemaphoreSlim WriteLock = new(1, 1);
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly TimeSpan RetentionCheckInterval = TimeSpan.FromHours(24);
+    private static readonly TimeSpan LogRetention = TimeSpan.FromDays(30);
+    private const int MaximumLogFiles = 5000;
+    private static DateTime _lastRetentionCheckUtc = DateTime.MinValue;
     private static readonly Regex SensitiveName = new(
         "token|password|secret|authorization|api[_-]?key|access[_-]?key|private[_-]?key|credential",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -27,6 +31,7 @@ public sealed class LocalActivityLog(ILogger<LocalActivityLog> logger)
     {
         var timestamp = DateTimeOffset.UtcNow;
         var record = new StringBuilder()
+            .AppendLine($"==== ==== ===== ==== ==== ==== ===== ==== ==== ==== ===== ====")
             .AppendLine($"TimestampUtc: {timestamp:O}")
             .AppendLine($"Activity: {activity}")
             .AppendLine($"Operation: {operation}")
@@ -38,6 +43,7 @@ public sealed class LocalActivityLog(ILogger<LocalActivityLog> logger)
             .AppendLine(RedactContent(requestContent))
             .AppendLine("Response:")
             .AppendLine(RedactContent(responseContent))
+            .AppendLine(Environment.NewLine)
             .ToString();
 
         var isError = !string.Equals(outcome, "success", StringComparison.Ordinal);
@@ -48,6 +54,7 @@ public sealed class LocalActivityLog(ILogger<LocalActivityLog> logger)
         {
             var logDirectory = ResolveLogDirectory();
             Directory.CreateDirectory(logDirectory);
+            PruneLogsIfDue(logDirectory, timestamp.UtcDateTime);
 
             var fileTimestamp = timestamp;
             string path;
@@ -74,6 +81,35 @@ public sealed class LocalActivityLog(ILogger<LocalActivityLog> logger)
         {
             WriteLock.Release();
         }
+    }
+
+    internal static int PruneLogFiles(
+        string logDirectory,
+        DateTime utcNow,
+        TimeSpan retention,
+        int maximumFiles)
+    {
+        var files = EnumerateLogFiles(logDirectory).ToArray();
+        var deletedCount = 0;
+
+        foreach (var file in files.Where(file => utcNow - file.LastWriteTimeUtc > retention))
+        {
+            file.Delete();
+            deletedCount++;
+        }
+
+        var remainingFiles = EnumerateLogFiles(logDirectory)
+            .OrderBy(file => file.LastWriteTimeUtc)
+            .ThenBy(file => file.Name, StringComparer.Ordinal)
+            .ToArray();
+        var excessCount = Math.Max(0, remainingFiles.Length - maximumFiles);
+        foreach (var file in remainingFiles.Take(excessCount))
+        {
+            file.Delete();
+            deletedCount++;
+        }
+
+        return deletedCount;
     }
 
     public static string SerializeForLog<T>(T value)
@@ -135,6 +171,36 @@ public sealed class LocalActivityLog(ILogger<LocalActivityLog> logger)
 
         return Path.Combine(Directory.GetCurrentDirectory(), "src", "Logs");
     }
+
+    private void PruneLogsIfDue(string logDirectory, DateTime utcNow)
+    {
+        if (utcNow - _lastRetentionCheckUtc < RetentionCheckInterval)
+        {
+            return;
+        }
+
+        try
+        {
+            PruneLogFiles(logDirectory, utcNow, LogRetention, MaximumLogFiles);
+        }
+        catch (IOException exception)
+        {
+            logger.LogWarning(exception, "Could not prune expired MCP activity log files.");
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            logger.LogWarning(exception, "Permission denied while pruning MCP activity log files.");
+        }
+
+        _lastRetentionCheckUtc = utcNow;
+    }
+
+    private static IEnumerable<FileInfo> EnumerateLogFiles(string logDirectory) =>
+        Directory.EnumerateFiles(logDirectory, "*.txt", SearchOption.TopDirectoryOnly)
+            .Select(path => new FileInfo(path))
+            .Where(file =>
+                file.Name.StartsWith("Log_", StringComparison.Ordinal) ||
+                file.Name.StartsWith("ErrorLog_", StringComparison.Ordinal));
 
     private static string RedactContent(string? content)
     {

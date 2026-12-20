@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Text.Json;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
-using JiraGitHubMcp.ApiClients;
+using JiraGitHubMcp.Services;
 
 namespace JiraGitHubMcp.Tools;
 
@@ -11,7 +11,7 @@ public static class JiraWorkflowTools
 {
     [McpServerTool(Name = "jira_search_issues", ReadOnly = true), Description("Searches Jira issues using JQL and returns a bounded set of common issue fields.")]
     public static async Task<string> JiraSearchIssues(
-        JiraApiClient jira,
+        JiraWorkflowService jira,
         [Description("Jira Query Language expression.")] string jql,
         CancellationToken cancellationToken,
         [Description("Maximum number of issues to return, from 1 to 100.")] int maxResults = 25)
@@ -21,7 +21,7 @@ public static class JiraWorkflowTools
     }
 
     [McpServerTool(Name = "jira_list_projects", ReadOnly = true), Description("Lists Jira projects visible to the authenticated user.")]
-    public static async Task<string> JiraListProjects(JiraApiClient jira, CancellationToken cancellationToken)
+    public static async Task<string> JiraListProjects(JiraWorkflowService jira, CancellationToken cancellationToken)
     {
         using var result = await jira.GetProjectsAsync(cancellationToken);
         return result.RootElement.GetRawText();
@@ -29,7 +29,7 @@ public static class JiraWorkflowTools
 
     [McpServerTool(Name = "jira_get_project_issue_types", ReadOnly = true), Description("Lists issue types available for creating issues in a Jira project.")]
     public static async Task<string> JiraGetProjectIssueTypes(
-        JiraApiClient jira,
+        JiraWorkflowService jira,
         [Description("Jira project key, for example ENG.")] string projectKey,
         CancellationToken cancellationToken)
     {
@@ -38,7 +38,7 @@ public static class JiraWorkflowTools
     }
 
     [McpServerTool(Name = "jira_list_priorities", ReadOnly = true), Description("Lists Jira priorities available to the authenticated user.")]
-    public static async Task<string> JiraListPriorities(JiraApiClient jira, CancellationToken cancellationToken)
+    public static async Task<string> JiraListPriorities(JiraWorkflowService jira, CancellationToken cancellationToken)
     {
         using var result = await jira.GetPrioritiesAsync(cancellationToken);
         return result.RootElement.GetRawText();
@@ -46,7 +46,7 @@ public static class JiraWorkflowTools
 
     [McpServerTool(Name = "jira_get_issue", ReadOnly = true), Description("Reads a Jira Cloud issue's summary, status, description, assignee, and reporter.")]
     public static async Task<string> JiraGetIssue(
-        JiraApiClient jira,
+        JiraWorkflowService jira,
         [Description("Jira issue key, for example PROJ-123.")] string issueKey,
         CancellationToken cancellationToken)
     {
@@ -56,92 +56,83 @@ public static class JiraWorkflowTools
 
     [McpServerTool(Name = "jira_update_summary", Destructive = true), Description("Updates the Jira issue summary/header. Use only when the user requests the update.")]
     public static async Task<string> JiraUpdateSummary(
-        JiraApiClient jira,
+        JiraWorkflowService jira,
         [Description("Jira issue key.")] string issueKey,
         [Description("New Jira issue summary/header.")] string summary,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(summary) || summary.Length > 255)
-        {
-            throw new McpException("The summary must contain 1 to 255 characters.");
-        }
-        using var result = await jira.UpdateIssueAsync(issueKey, new { summary }, cancellationToken);
+        using var result = await jira.UpdateSummaryAsync(issueKey, summary, cancellationToken);
         return result.RootElement.ValueKind == JsonValueKind.Undefined ? "{}" : result.RootElement.GetRawText();
     }
 
     [McpServerTool(Name = "jira_update_header", Destructive = true), Description("Alias for jira_update_summary that updates the Jira issue header.")]
-    public static Task<string> JiraUpdateHeader(JiraApiClient jira, string issueKey, string header, CancellationToken cancellationToken) =>
+    public static Task<string> JiraUpdateHeader(JiraWorkflowService jira, string issueKey, string header, CancellationToken cancellationToken) =>
         JiraUpdateSummary(jira, issueKey, header, cancellationToken);
 
     [McpServerTool(Name = "jira_update_description", Destructive = true), Description("Updates the Jira issue description. Use only when the user requests the update.")]
     public static async Task<string> JiraUpdateDescription(
-        JiraApiClient jira,
+        JiraWorkflowService jira,
         string issueKey,
         [Description("New Jira issue description in plain text.")] string description,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(description) || description.Length > 32767)
-        {
-            throw new McpException("The description must contain 1 to 32,767 characters.");
-        }
-        await jira.UpdateIssueAsync(issueKey, new { description = JiraApiClient.CreateAdfDocument(description) }, cancellationToken);
+        using var result = await jira.UpdateDescriptionAsync(issueKey, description, cancellationToken);
         return "{}";
     }
 
     [McpServerTool(Name = "jira_update_labels", Destructive = true), Description("Replaces the labels on a Jira issue.")]
     public static async Task<string> JiraUpdateLabels(
-        JiraApiClient jira,
+        JiraWorkflowService jira,
         string issueKey,
         [Description("Complete replacement list of labels, or an empty list.")] string[] labels,
         CancellationToken cancellationToken)
     {
-        await jira.UpdateLabelsAsync(issueKey, labels, cancellationToken);
+        using var result = await jira.UpdateLabelsAsync(issueKey, labels, cancellationToken);
         return "{}";
     }
 
     [McpServerTool(Name = "jira_update_priority", Destructive = true), Description("Updates a Jira issue priority using its name or id.")]
-    public static async Task<string> JiraUpdatePriority(JiraApiClient jira, string issueKey, string priority, CancellationToken cancellationToken)
+    public static async Task<string> JiraUpdatePriority(JiraWorkflowService jira, string issueKey, string priority, CancellationToken cancellationToken)
     {
-        await jira.UpdatePriorityAsync(issueKey, priority, cancellationToken);
+        using var result = await jira.UpdatePriorityAsync(issueKey, priority, cancellationToken);
         return "{}";
     }
 
     [McpServerTool(Name = "jira_update_due_date", Destructive = true), Description("Sets or clears a Jira issue due date.")]
-    public static async Task<string> JiraUpdateDueDate(JiraApiClient jira, string issueKey, string? dueDate, CancellationToken cancellationToken)
+    public static async Task<string> JiraUpdateDueDate(JiraWorkflowService jira, string issueKey, string? dueDate, CancellationToken cancellationToken)
     {
-        await jira.UpdateDueDateAsync(issueKey, dueDate, cancellationToken);
+        using var result = await jira.UpdateDueDateAsync(issueKey, dueDate, cancellationToken);
         return "{}";
     }
 
     [McpServerTool(Name = "jira_update_assignee", Destructive = true), Description("Updates or unassigns a Jira issue assignee.")]
-    public static async Task<string> JiraUpdateAssignee(JiraApiClient jira, string issueKey, string? accountId, CancellationToken cancellationToken)
+    public static async Task<string> JiraUpdateAssignee(JiraWorkflowService jira, string issueKey, string? accountId, CancellationToken cancellationToken)
     {
-        object assignee = string.IsNullOrWhiteSpace(accountId) ? null! : new { accountId };
-        await jira.UpdateIssueAsync(issueKey, new { assignee }, cancellationToken);
+        using var result = await jira.UpdateAssigneeAsync(issueKey, accountId, cancellationToken);
         return "{}";
     }
 
     [McpServerTool(Name = "jira_get_transitions", ReadOnly = true), Description("Lists the status transitions available for a Jira issue.")]
-    public static async Task<string> JiraGetTransitions(JiraApiClient jira, string issueKey, CancellationToken cancellationToken)
+    public static async Task<string> JiraGetTransitions(JiraWorkflowService jira, string issueKey, CancellationToken cancellationToken)
     {
         using var result = await jira.GetTransitionsAsync(issueKey, cancellationToken);
         return result.RootElement.GetRawText();
     }
 
     [McpServerTool(Name = "jira_update_status", Destructive = true), Description("Changes a Jira issue status through an available workflow transition.")]
-    public static async Task<string> JiraUpdateStatus(JiraApiClient jira, string issueKey, string transition, CancellationToken cancellationToken)
+    public static async Task<string> JiraUpdateStatus(JiraWorkflowService jira, string issueKey, string transition, CancellationToken cancellationToken)
     {
         using var result = await jira.TransitionIssueAsync(issueKey, transition, cancellationToken);
         return result.RootElement.ValueKind == JsonValueKind.Undefined ? "{}" : result.RootElement.GetRawText();
     }
 
     [McpServerTool(Name = "jira_transition_issue", Destructive = true), Description("Alias for jira_update_status that applies a Jira workflow transition.")]
-    public static Task<string> JiraTransitionIssue(JiraApiClient jira, string issueKey, string transition, CancellationToken cancellationToken) =>
+    public static Task<string> JiraTransitionIssue(JiraWorkflowService jira, string issueKey, string transition, CancellationToken cancellationToken) =>
         JiraUpdateStatus(jira, issueKey, transition, cancellationToken);
 
     [McpServerTool(Name = "jira_create_issue", Destructive = true), Description("Creates a Jira Cloud issue.")]
     public static async Task<string> JiraCreateIssue(
-        JiraApiClient jira,
+        JiraWorkflowService jira,
         string projectKey,
         string summary,
         string issueType,
@@ -154,7 +145,7 @@ public static class JiraWorkflowTools
     }
 
     [McpServerTool(Name = "jira_add_comment", Destructive = true), Description("Adds a comment to a Jira Cloud issue.")]
-    public static async Task<string> JiraAddComment(JiraApiClient jira, string issueKey, string comment, CancellationToken cancellationToken)
+    public static async Task<string> JiraAddComment(JiraWorkflowService jira, string issueKey, string comment, CancellationToken cancellationToken)
     {
         using var result = await jira.AddCommentAsync(issueKey, comment, cancellationToken);
         return result.RootElement.GetRawText();
