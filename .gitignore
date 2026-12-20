@@ -14,6 +14,8 @@ build/
 **/bin/
 **/obj/
 /src/Logs/
+/src/Tests/bin/
+/src/Tests/obj/
 
 .vscode/
 .idea/
