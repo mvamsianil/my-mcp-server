@@ -6,6 +6,7 @@ using Xunit;
 
 namespace JiraGitHubMcp.Tests;
 
+[Collection("Confluence environment")]
 public sealed class ConfluenceApiClientTests
 {
     [Fact]

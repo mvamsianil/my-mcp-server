@@ -8,6 +8,7 @@ using Xunit;
 
 namespace JiraGitHubMcp.Tests;
 
+[Collection("Jira environment")]
 public sealed class JiraApiClientTests
 {
     [Fact]

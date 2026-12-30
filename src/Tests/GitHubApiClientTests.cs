@@ -6,6 +6,7 @@ using Xunit;
 
 namespace JiraGitHubMcp.Tests;
 
+[Collection("GitHub environment")]
 public sealed class GitHubApiClientTests
 {
     [Fact]
