@@ -170,3 +170,6 @@ most once every 24 hours, deletes files older than 30 days, and keeps no more
 than the newest 5,000 activity logs. Because logs may contain private issue,
 page, or code content, keep the folder access-controlled. The folder is ignored
 by Git.
+
+Maven Score:
+[![M8ven Score](https://m8ven.ai/badge/mcp/mvamsianil-my-mcp-server-mu36yu?v=95fc3c9609a334fc8b3cfa4ff4b0f4d0)](https://m8ven.ai/mcp/mvamsianil-my-mcp-server-mu36yu?s=readme)
