@@ -7,7 +7,7 @@ namespace JiraGitHubMcp.Tools;
 [McpServerToolType]
 public static class ConfluenceWorkflowTools
 {
-    [McpServerTool(Name = "confluence_search", ReadOnly = true)]
+    [McpServerTool(Name = "confluence_search", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Searches Confluence content using CQL.")]
     public static async Task<string> Search(ConfluenceWorkflowService confluence, string cql, CancellationToken cancellationToken, int maxResults = 25)
     {
@@ -15,7 +15,7 @@ public static class ConfluenceWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "confluence_list_spaces", ReadOnly = true)]
+    [McpServerTool(Name = "confluence_list_spaces", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Lists Confluence spaces visible to the authenticated account.")]
     public static async Task<string> ListSpaces(ConfluenceWorkflowService confluence, CancellationToken cancellationToken, int maxResults = 25)
     {
@@ -23,7 +23,7 @@ public static class ConfluenceWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "confluence_get_page", ReadOnly = true)]
+    [McpServerTool(Name = "confluence_get_page", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Gets a Confluence page, including storage-format content.")]
     public static async Task<string> GetPage(ConfluenceWorkflowService confluence, string pageId, CancellationToken cancellationToken)
     {
@@ -31,7 +31,7 @@ public static class ConfluenceWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "confluence_create_page", Destructive = true)]
+    [McpServerTool(Name = "confluence_create_page", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Creates a Confluence page in a space.")]
     public static async Task<string> CreatePage(
         ConfluenceWorkflowService confluence,
@@ -45,7 +45,7 @@ public static class ConfluenceWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "confluence_update_page", Destructive = true)]
+    [McpServerTool(Name = "confluence_update_page", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Updates a Confluence page title and storage-format content.")]
     public static async Task<string> UpdatePage(
         ConfluenceWorkflowService confluence,
@@ -58,7 +58,7 @@ public static class ConfluenceWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "confluence_add_comment", Destructive = true)]
+    [McpServerTool(Name = "confluence_add_comment", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Adds a comment to a Confluence page.")]
     public static async Task<string> AddComment(ConfluenceWorkflowService confluence, string pageId, string comment, CancellationToken cancellationToken)
     {

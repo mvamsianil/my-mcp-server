@@ -8,7 +8,7 @@ namespace JiraGitHubMcp.Tools;
 [McpServerToolType]
 public static class GitHubWorkflowTools
 {
-    [McpServerTool(Name = "github_search_issues", ReadOnly = true)]
+    [McpServerTool(Name = "github_search_issues", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Searches GitHub issues and pull requests using GitHub search syntax.")]
     public static async Task<string> SearchIssues(
         GitHubWorkflowService github,
@@ -20,7 +20,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_get_issue", ReadOnly = true)]
+    [McpServerTool(Name = "github_get_issue", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Gets a GitHub issue by repository and issue number.")]
     public static async Task<string> GetIssue(GitHubWorkflowService github, string owner, string repository, int issueNumber, CancellationToken cancellationToken)
     {
@@ -28,7 +28,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_create_issue", Destructive = true)]
+    [McpServerTool(Name = "github_create_issue", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Creates a GitHub issue. Use only when the user requests creation.")]
     public static async Task<string> CreateIssue(
         GitHubWorkflowService github,
@@ -44,7 +44,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_update_issue", Destructive = true)]
+    [McpServerTool(Name = "github_update_issue", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = true)]
     [Description("Updates a GitHub issue title, body, state, labels, or assignees.")]
     public static async Task<string> UpdateIssue(
         GitHubWorkflowService github,
@@ -62,7 +62,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_add_issue_comment", Destructive = true)]
+    [McpServerTool(Name = "github_add_issue_comment", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Adds a comment to a GitHub issue or pull request.")]
     public static async Task<string> AddIssueComment(GitHubWorkflowService github, string owner, string repository, int issueNumber, string comment, CancellationToken cancellationToken)
     {
@@ -70,7 +70,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_list_pull_requests", ReadOnly = true)]
+    [McpServerTool(Name = "github_list_pull_requests", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Lists pull requests in a GitHub repository.")]
     public static async Task<string> ListPullRequests(
         GitHubWorkflowService github,
@@ -86,7 +86,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_get_pull_request", ReadOnly = true)]
+    [McpServerTool(Name = "github_get_pull_request", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Gets details for a GitHub pull request.")]
     public static async Task<string> GetPullRequest(GitHubWorkflowService github, string owner, string repository, int pullNumber, CancellationToken cancellationToken)
     {
@@ -94,7 +94,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_get_pull_request_status", ReadOnly = true)]
+    [McpServerTool(Name = "github_get_pull_request_status", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Gets both the combined commit status and check runs for a pull request's head commit.")]
     public static async Task<string> GetPullRequestStatus(GitHubWorkflowService github, string owner, string repository, int pullNumber, CancellationToken cancellationToken)
     {
@@ -102,7 +102,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_list_pull_request_files", ReadOnly = true)]
+    [McpServerTool(Name = "github_list_pull_request_files", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Lists files changed in a GitHub pull request.")]
     public static async Task<string> ListPullRequestFiles(GitHubWorkflowService github, string owner, string repository, int pullNumber, CancellationToken cancellationToken)
     {
@@ -110,7 +110,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_update_pull_request", Destructive = true)]
+    [McpServerTool(Name = "github_update_pull_request", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = true)]
     [Description("Updates a pull request title, body, state, or base branch.")]
     public static async Task<string> UpdatePullRequest(
         GitHubWorkflowService github,
@@ -127,7 +127,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_request_reviewers", Destructive = true)]
+    [McpServerTool(Name = "github_request_reviewers", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Requests user and team reviewers for a pull request.")]
     public static async Task<string> RequestReviewers(
         GitHubWorkflowService github,
@@ -142,7 +142,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_create_pull_request", Destructive = true)]
+    [McpServerTool(Name = "github_create_pull_request", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Creates a GitHub pull request from an already-pushed branch.")]
     public static async Task<string> CreatePullRequest(GitHubWorkflowService github, string owner, string repository, string head, string baseBranch, string title, string body, CancellationToken cancellationToken)
     {
@@ -151,7 +151,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_get_pull_request_review_comments", ReadOnly = true)]
+    [McpServerTool(Name = "github_get_pull_request_review_comments", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = true)]
     [Description("Lists review comments on a GitHub pull request.")]
     public static async Task<string> GetPullRequestReviewComments(GitHubWorkflowService github, string owner, string repository, int pullNumber, CancellationToken cancellationToken, int page = 1)
     {
@@ -159,7 +159,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_request_copilot_review")]
+    [McpServerTool(Name = "github_request_copilot_review", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = true)]
     [Description("Requests a GitHub Copilot code review for a pull request.")]
     public static async Task<string> RequestCopilotReview(GitHubWorkflowService github, string owner, string repository, int pullNumber, CancellationToken cancellationToken)
     {
@@ -167,7 +167,7 @@ public static class GitHubWorkflowTools
         return result.RootElement.GetRawText();
     }
 
-    [McpServerTool(Name = "github_merge_pull_request", Destructive = true)]
+    [McpServerTool(Name = "github_merge_pull_request", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Merges a pull request only when explicitly enabled and confirmation is exact.")]
     public static async Task<string> MergePullRequest(GitHubWorkflowService github, string owner, string repository, int pullNumber, string mergeMethod, string confirmationPhrase, CancellationToken cancellationToken)
     {

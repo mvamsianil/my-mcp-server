@@ -1,6 +1,7 @@
 using System.Reflection;
 using JiraGitHubMcp.Tools;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Xunit;
 
@@ -12,10 +13,7 @@ public sealed class ToolCoverageTests
     [Fact]
     public void EveryRegisteredToolHasATest()
     {
-        var services = new ServiceCollection();
-        services.AddMcpServer().WithToolsFromAssembly(typeof(UtilityTools).Assembly);
-        using var provider = services.BuildServiceProvider();
-        var toolNames = provider.GetServices<McpServerTool>().Select(tool => tool.ProtocolTool.Name).ToArray();
+        var toolNames = GetRegisteredTools().Select(tool => tool.Name).ToArray();
 
         var testedNames = typeof(ToolCoverageTests).Assembly.GetTypes()
             .SelectMany(type => type.GetMethods())
@@ -25,5 +23,31 @@ public sealed class ToolCoverageTests
 
         Assert.NotEmpty(toolNames);
         Assert.Empty(toolNames.Except(testedNames));
+    }
+
+    [Fact]
+    public void EveryRegisteredToolDeclaresConsistentHints()
+    {
+        var tools = GetRegisteredTools();
+
+        Assert.NotEmpty(tools);
+        Assert.All(tools, tool =>
+        {
+            var hints = tool.Annotations;
+            Assert.NotNull(hints);
+            Assert.NotNull(hints.ReadOnlyHint);
+            Assert.NotNull(hints.DestructiveHint);
+            Assert.NotNull(hints.IdempotentHint);
+            Assert.NotNull(hints.OpenWorldHint);
+            Assert.False(hints.ReadOnlyHint.Value && hints.DestructiveHint.Value, "A read-only tool cannot be destructive.");
+        });
+    }
+
+    private static Tool[] GetRegisteredTools()
+    {
+        var services = new ServiceCollection();
+        services.AddMcpServer().WithToolsFromAssembly(typeof(UtilityTools).Assembly);
+        using var provider = services.BuildServiceProvider();
+        return provider.GetServices<McpServerTool>().Select(tool => tool.ProtocolTool).ToArray();
     }
 }
